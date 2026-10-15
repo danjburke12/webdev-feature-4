@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { getAllWeatherReports } from "../Common/Services/weatherService";
-import MainList from "./MainList";
+import WeatherList from "./WeatherList";
 
-const Main = () => {
+const Weather = () => {
   const [weatherReports, setWeatherReports] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -21,9 +21,9 @@ const Main = () => {
   return (
     <div>
       <h1>Weather Reports</h1>
-      <MainList weatherReports={weatherReports} />
+      <WeatherList weatherReports={weatherReports} />
     </div>
   );
 };
 
-export default Main;
+export default Weather;

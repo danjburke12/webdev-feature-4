@@ -1,4 +1,4 @@
-const MainList = ({ weatherReports }) => {
+const WeatherList = ({ weatherReports }) => {
   return (
     <div>
       {weatherReports.length > 0 ? (
@@ -23,4 +23,4 @@ const MainList = ({ weatherReports }) => {
   );
 };
 
-export default MainList;
+export default WeatherList;

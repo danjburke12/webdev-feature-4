@@ -3,6 +3,7 @@ const NewsList = ({ newsFeed }) => {
     <div>
       {newsFeed.length > 0 ? (
         <ul>
+            {/* Display each news headline in a list */}
           {newsFeed.map((feed) => (
             <li key={feed.cid}>
               <h2>

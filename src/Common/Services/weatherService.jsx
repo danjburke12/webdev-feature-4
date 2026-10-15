@@ -12,6 +12,7 @@ export const createWeatherReport = (
 ) => {
   const report = new WeatherReport();
 
+  //suply each weather data element
   report.set("city", city);
   report.set("state", state);
   report.set("high", high);
