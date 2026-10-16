@@ -2,35 +2,39 @@ import Parse from "parse";
 
 // setup object
 const WeatherReport = Parse.Object.extend("weatherReport");
+const City = Parse.Object.extend("city");
 export const createWeatherReport = (
-  city,
-  state,
+  cityId,
   high,
   low,
   current,
-  conditions
+  conditions,
+  neighborhood
 ) => {
   const report = new WeatherReport();
+  const cityPointer = City.createWithoutData(cityId);
 
-  //suply each weather data element
-  report.set("city", city);
-  report.set("state", state);
+  // supply each weather data element
+  report.set("city", cityPointer);
   report.set("high", high);
   report.set("low", low);
   report.set("current", current);
   report.set("conditions", conditions);
+  report.set("neighborhood", neighborhood);
 
   return report.save();
 };
 
-// use weather report via their Back4App cids (city ids)
+// use weather reports via their Back4App id
 export const getWeatherReportById = (id) => {
   const query = new Parse.Query(WeatherReport);
+  query.include("city");
   return query.get(id);
 };
 
 export const getAllWeatherReports = () => {
   const query = new Parse.Query(WeatherReport);
+  query.include("city");
   return query.find();
 };
 
@@ -41,4 +45,3 @@ export const removeWeatherReport = (id) => {
     return report.destroy();
   });
 };
-

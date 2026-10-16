@@ -3,7 +3,9 @@ import NewsList from "./NewsList";
 import { getAllNewsFeeds } from "../Common/Services/newsService";
 
 const News = () => {
+  // store news feed returned by service
   const [newsFeed, setNewsFeed] = useState([]);
+  // track loading
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -12,6 +14,7 @@ const News = () => {
         setNewsFeed(feed);
       })
       .finally(() => {
+        // stop loading memo when request ends
         setLoading(false);
       });
   }, []);
