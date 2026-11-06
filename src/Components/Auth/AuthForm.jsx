@@ -66,7 +66,7 @@ const AuthForm = ({ user, isLogin, error, loading, onChange, onSubmit }) => {
           {loading ? "Please wait..." : isLogin ? "Log In" : "Register"}
         </button>
       </div>
-
+      {/* Login vs register view */}
       {isLogin ? (
         <p>
           Need an account? <Link to="/register">Register</Link>

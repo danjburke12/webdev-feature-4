@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { checkUser, createUser } from "../../Common/Services/Auth/AuthService";
 import AuthForm from "./AuthForm";
 
+// Register form
 const Register = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState({
