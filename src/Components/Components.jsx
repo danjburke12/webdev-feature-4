@@ -1,12 +1,12 @@
-import Weather from "./Components/Weather";
-import Layout from "./Components/Layout";
-import News from "./Components/News";
-import Login from "./Components/Auth/Login";
-import Register from "./Components/Auth/Register";
-import * as Env from "./environments";
+import Weather from "./Weather";
+import Layout from "./Layout";
+import News from "./News";
+import Login from "./Auth/Login";
+import Register from "./Auth/Register";
+import * as Env from "../environments";
 import Parse from "parse";
 import { Routes, Route } from "react-router";
-import ProtectedRoute from "./Components/ProtectedRoute/ProtectedRoute";
+import ProtectedRoute from "./ProtectedRoute/ProtectedRoute";
 
 Parse.initialize(Env.APPLICATION_ID, Env.JAVASCRIPT_KEY);
 Parse.serverURL = Env.SERVER_URL;

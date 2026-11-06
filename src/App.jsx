@@ -1,4 +1,4 @@
-import Components from "./Components";
+import Components from "./Components/Components.jsx";
 
 function App() {
   return (
