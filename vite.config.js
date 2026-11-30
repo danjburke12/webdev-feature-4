@@ -5,6 +5,8 @@ import path from "path"
 
 // https://vite.dev/config/
 export default defineConfig({
+  // served from https://<user>.github.io/webdev-feature-4/ on GitHub Pages
+  base: '/webdev-feature-4/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
