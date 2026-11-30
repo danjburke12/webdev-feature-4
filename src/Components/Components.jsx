@@ -1,6 +1,7 @@
-import Weather from "./Weather";
+import Home from "./Home/Home";
 import Layout from "./Layout";
-import News from "./News";
+import Locations from "./Locations/Locations";
+import Settings from "./Settings/Settings";
 import Login from "./Auth/Login";
 import Register from "./Auth/Register";
 import * as Env from "../environments";
@@ -19,8 +20,9 @@ function Components() {
 
       {/* app pages */}
       <Route element={<ProtectedRoute element={Layout} />}>
-        <Route path="weather" element={<Weather />} />
-        <Route path="news" element={<News />} />
+        <Route path="home" element={<Home />} />
+        <Route path="locations" element={<Locations />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
   );

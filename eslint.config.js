@@ -18,4 +18,9 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // Back4App Cloud Code runs in Node, not the browser
+    files: ['cloud/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])

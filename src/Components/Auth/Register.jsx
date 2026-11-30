@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { checkUser, createUser } from "../../Common/Services/Auth/AuthService";
+import {
+  checkUser,
+  createUser,
+  validatePassword,
+} from "../../Common/Services/Auth/AuthService";
 import AuthForm from "./AuthForm";
+import AuthPage from "./AuthPage";
 
 // Register form
 const Register = () => {
@@ -16,7 +21,7 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (checkUser()) navigate("/weather", { replace: true });
+    if (checkUser()) navigate("/home", { replace: true });
   }, [navigate]);
 
   const onChange = (e) => {
@@ -27,10 +32,18 @@ const Register = () => {
   const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    // check password rules before calling the server
+    const passwordError = validatePassword(user.password);
+    if (passwordError) {
+      setError(passwordError);
+      return;
+    }
+
     setLoading(true);
     try {
       await createUser(user); // signUp also logs the user in
-      navigate("/weather", { replace: true });
+      navigate("/home", { replace: true });
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -38,8 +51,7 @@ const Register = () => {
   };
 
   return (
-    <div>
-      <h2>Register</h2>
+    <AuthPage title="Register">
       <AuthForm
         user={user}
         isLogin={false}
@@ -48,7 +60,7 @@ const Register = () => {
         onChange={onChange}
         onSubmit={onSubmit}
       />
-    </div>
+    </AuthPage>
   );
 };
 

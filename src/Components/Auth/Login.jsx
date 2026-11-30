@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { checkUser, loginUser } from "../../Common/Services/Auth/AuthService";
 import AuthForm from "./AuthForm";
+import AuthPage from "./AuthPage";
 
 // Login form
 const Login = () => {
@@ -12,7 +13,7 @@ const Login = () => {
 
   // already logged in, then skip form
   useEffect(() => {
-    if (checkUser()) navigate("/weather", { replace: true });
+    if (checkUser()) navigate("/home", { replace: true });
   }, [navigate]);
 
   const onChange = (e) => {
@@ -26,7 +27,7 @@ const Login = () => {
     setLoading(true);
     try {
       await loginUser(user);
-      navigate("/weather", { replace: true });
+      navigate("/home", { replace: true });
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -34,8 +35,7 @@ const Login = () => {
   };
 
   return (
-    <div>
-      <h2>Log In</h2>
+    <AuthPage title="Log In">
       <AuthForm
         user={user}
         isLogin={true}
@@ -44,7 +44,7 @@ const Login = () => {
         onChange={onChange}
         onSubmit={onSubmit}
       />
-    </div>
+    </AuthPage>
   );
 };
 

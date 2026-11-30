@@ -1,7 +1,27 @@
 import Parse from "parse";
 
+// Returns one message listing the rules the password still breaks, otherwise "".
+// e.g. "Password needs a number and a capital letter."
+export const validatePassword = (password = "") => {
+  const missing = [];
+  if (password.length < 8) missing.push("at least 8 characters");
+  if (!/\d/.test(password)) missing.push("a number");
+  if (!/[A-Z]/.test(password)) missing.push("a capital letter");
+  if (missing.length === 0) return "";
+
+  const last = missing.pop();
+  const list =
+    missing.length === 0
+      ? last
+      : `${missing.join(", ")}${missing.length > 1 ? "," : ""} and ${last}`;
+  return `Password needs ${list}.`;
+};
+
 // Register a new user
 export const createUser = ({ firstName, lastName, email, password }) => {
+  const passwordError = validatePassword(password);
+  if (passwordError) return Promise.reject(new Error(passwordError));
+
   const user = new Parse.User();
 
   user.set("username", email); // Parse requires a username
