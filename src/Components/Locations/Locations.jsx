@@ -91,7 +91,7 @@ const Locations = () => {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="loud-title text-4xl sm:text-6xl">Locations</h1>
+        <h1 className="loud-title mt-3 -mb-3 text-4xl sm:text-6xl">Locations</h1>
         <Badge className="text-sm tabular-nums">
           {savedLocations.length} of {MAX_SAVED_LOCATIONS} saved
         </Badge>

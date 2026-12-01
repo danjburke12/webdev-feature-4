@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-import { RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useOutletContext } from "react-router";
 import {
   getFeaturedLocations,
   getSavedLocations,
@@ -15,7 +14,7 @@ import DailyBrief from "./DailyBrief";
 import LocationMap from "./LocationMap";
 import LocationTile from "./LocationTile";
 
-const NAV_HEIGHT = 96; // px the floating nav covers at the top of the window
+const NAV_HEIGHT = 112; // px the floating nav covers at the top of the window
 const MAP_MARGIN = 24; // px kept clear below the map
 
 // Home: the daily brief for the featured locations, then one tile per saved
@@ -27,10 +26,11 @@ const Home = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const mapColumnRef = useRef(null);
+  const { setRefresh } = useOutletContext(); // puts the Refresh button in the nav
 
   // Ask the server for fresh news for every location, then a new brief written
   // from it, then have the tiles and the brief reload.
-  const refreshNews = async () => {
+  const refreshNews = useCallback(async () => {
     setRefreshing(true);
     await Promise.allSettled(
       tiles.map((tile) => getNewsForLocation(tile.place, { refresh: true }))
@@ -40,7 +40,14 @@ const Home = () => {
     }
     setRefreshKey((key) => key + 1);
     setRefreshing(false);
-  };
+  }, [tiles]);
+
+  // The Refresh button lives in the nav (Layout); hand it the action and state
+  useEffect(() => {
+    if (tiles.length === 0) return;
+    setRefresh({ run: refreshNews, busy: refreshing });
+    return () => setRefresh(null);
+  }, [tiles, refreshNews, refreshing, setRefresh]);
 
   // The map starts level with the first location tile and, with the page at
   // the top, reaches the bottom of the window. Its height is based on where
@@ -108,15 +115,7 @@ const Home = () => {
 
   return (
     <div className="flex flex-col gap-9">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="loud-title text-4xl sm:text-6xl">Home</h1>
-        {tiles.length > 0 && (
-          <Button type="button" variant="outline" onClick={refreshNews} disabled={refreshing}>
-            <RefreshCw aria-hidden="true" className={refreshing ? "animate-spin" : undefined} />
-            {refreshing ? "Refreshing..." : "Refresh"}
-          </Button>
-        )}
-      </div>
+      <h1 className="loud-title mt-3 -mb-3 text-4xl sm:text-6xl">Home</h1>
       {error ? (
         <p
           role="alert"
@@ -134,12 +133,13 @@ const Home = () => {
           </Button>
         </div>
       ) : (
-        // brief across the top; below it the location tiles take the left three
-        // quarters and the map the right quarter, starting level with the tiles
+        // brief across the top; below it the map takes the left quarter and the
+        // location tiles the right three quarters (the map comes after the tiles
+        // on small screens), starting level with the tiles
         <div className="flex flex-col gap-9">
           {featured.length > 0 && <DailyBrief tiles={featured} refreshKey={refreshKey} />}
           <div className="grid items-start gap-9 lg:grid-cols-4">
-          <ul className="flex min-w-0 flex-col gap-9 lg:col-span-3">
+          <ul className="flex min-w-0 flex-col gap-9 lg:order-2 lg:col-span-3">
             {tiles.map((tile, index) => (
               <li key={tile.id}>
                 <LocationTile
@@ -153,8 +153,8 @@ const Home = () => {
             ))}
           </ul>
           {/* sticks below the nav and fills the rest of the window height */}
-          <div ref={mapColumnRef} className="min-w-0 self-stretch">
-            <div className="lg:sticky lg:top-24 lg:h-[var(--map-height)]">
+          <div ref={mapColumnRef} className="min-w-0 self-stretch lg:order-1">
+            <div className="lg:sticky lg:top-28 lg:h-[var(--map-height)]">
               <LocationMap tiles={tiles} />
             </div>
           </div>

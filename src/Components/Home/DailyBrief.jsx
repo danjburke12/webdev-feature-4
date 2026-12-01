@@ -94,7 +94,7 @@ const DailyBrief = ({ tiles, refreshKey = 0 }) => {
           </div>
           <CardDescription>
             {brief.ai
-              ? `AI summary for ${summary}. It can make mistakes; check the stories below.`
+              ? `This summary is AI and can make mistakes, please verify all important info.`
               : `Basic summary for ${summary}. The AI brief is not connected yet.`}
           </CardDescription>
         </>

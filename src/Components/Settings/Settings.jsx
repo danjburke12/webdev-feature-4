@@ -32,7 +32,7 @@ const Settings = () => {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="loud-title text-4xl sm:text-6xl">Settings</h1>
+      <h1 className="loud-title mt-3 -mb-3 text-4xl sm:text-6xl">Settings</h1>
 
       <div className="grid gap-9 sm:grid-cols-2">
         <Card className="rise">
