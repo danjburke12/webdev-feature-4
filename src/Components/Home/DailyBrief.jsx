@@ -4,15 +4,34 @@ import { buildBasicBrief, getDailyBrief } from "../../Common/Services/briefServi
 import { getNewsForLocation } from "../../Common/Services/newsService";
 import { Card, CardDescription, CardTag } from "@/Components/ui/card";
 
-// Conversational summary for the primary location, shown at the top of Home.
-// Uses the AI brief from Cloud Code; falls back to a basic summary without it.
-const DailyBrief = ({ place, weather }) => {
+const nameOf = (place) =>
+  place.neighborhood ? `${place.neighborhood}, ${place.city}` : place.city;
+
+// One paragraph of the brief; a leading "Place:" is set in bold.
+const BriefParagraph = ({ text, names }) => {
+  const lead = names.find((name) => text.startsWith(`${name}:`));
+  return (
+    <p className="text-lg leading-relaxed text-pretty">
+      {lead ? (
+        <>
+          <strong>{lead}:</strong>
+          {text.slice(lead.length + 1)}
+        </>
+      ) : (
+        text
+      )}
+    </p>
+  );
+};
+
+// Conversational summary of the featured locations (up to five), shown at the
+// top of Home. Uses the AI brief from Cloud Code; falls back to a basic summary.
+const DailyBrief = ({ tiles }) => {
   const [brief, setBrief] = useState(null); // { text, ai }
   const [error, setError] = useState("");
 
-  const placeName = place.neighborhood
-    ? `${place.neighborhood}, ${place.city}`
-    : place.city;
+  const names = tiles.map((tile) => nameOf(tile.place));
+  const key = tiles.map((tile) => `${tile.place.zip}|${tile.place.neighborhood}`).join(",");
 
   useEffect(() => {
     let ignore = false;
@@ -21,15 +40,16 @@ const DailyBrief = ({ place, weather }) => {
       const aiBrief = await getDailyBrief();
       if (aiBrief) return aiBrief;
 
-      const stories = await getNewsForLocation(place).catch(() => []);
+      const entries = await Promise.all(
+        tiles.map(async (tile) => ({
+          place: nameOf(tile.place),
+          weather: tile.weather,
+          stories: await getNewsForLocation(tile.place).catch(() => []),
+        }))
+      );
       return {
         ai: false,
-        text: buildBasicBrief({
-          firstName: getCurrentUser()?.get("firstName"),
-          place: placeName,
-          weather,
-          stories,
-        }),
+        text: buildBasicBrief({ firstName: getCurrentUser()?.get("firstName"), entries }),
       };
     };
 
@@ -44,9 +64,11 @@ const DailyBrief = ({ place, weather }) => {
     return () => {
       ignore = true;
     };
-    // reload only when the primary place changes
+    // reload only when the featured places change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [place.zip, place.neighborhood]);
+  }, [key]);
+
+  const summary = names.length > 1 ? `${names.length} locations` : names[0];
 
   return (
     <Card tone="secondary" className="rise mt-4" aria-live="polite">
@@ -57,11 +79,18 @@ const DailyBrief = ({ place, weather }) => {
         </p>
       ) : brief ? (
         <>
-          <p className="text-lg leading-relaxed text-pretty">{brief.text}</p>
+          <div className="flex flex-col gap-4">
+            {brief.text
+              .split(/\n{2,}/)
+              .filter(Boolean)
+              .map((paragraph) => (
+                <BriefParagraph key={paragraph} text={paragraph} names={brief.places ?? names} />
+              ))}
+          </div>
           <CardDescription>
             {brief.ai
-              ? `AI summary for ${placeName}. It can make mistakes; check the stories below.`
-              : `Basic summary for ${placeName}. The AI brief is not connected yet.`}
+              ? `AI summary for ${summary}. It can make mistakes; check the stories below.`
+              : `Basic summary for ${summary}. The AI brief is not connected yet.`}
           </CardDescription>
         </>
       ) : (

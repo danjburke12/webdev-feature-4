@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import {
   MAX_SAVED_LOCATIONS,
   addSavedLocation,
-  getPrimaryLocation,
+  MAX_FEATURED_LOCATIONS,
+  getFeaturedLocations,
   getSavedLocations,
   removeSavedLocation,
-  setPrimaryLocation,
+  saveLocationOrder,
+  setFeatured,
 } from "../../Common/Services/locationService";
 import LocationSearch from "./LocationSearch";
 import LocationList from "./LocationList";
@@ -55,13 +57,29 @@ const Locations = () => {
     }
   };
 
-  const onMakePrimary = async (entry) => {
+  const onToggleFeatured = async (entry, featured) => {
     setError("");
     setSaving(true);
     try {
-      await setPrimaryLocation(savedLocations, entry);
+      await setFeatured(savedLocations, entry, featured);
       setSavedLocations((prev) => [...prev]); // flags changed in place; re-render
     } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Show the new order right away; put the old one back if saving fails.
+  const onReorder = async (ordered) => {
+    const previous = savedLocations;
+    setError("");
+    setSavedLocations(ordered);
+    setSaving(true);
+    try {
+      await saveLocationOrder(ordered);
+    } catch (err) {
+      setSavedLocations(previous);
       setError(err.message);
     } finally {
       setSaving(false);
@@ -78,6 +96,13 @@ const Locations = () => {
           {savedLocations.length} of {MAX_SAVED_LOCATIONS} saved
         </Badge>
       </div>
+
+      <p className=" text-muted-foreground">
+        Turn on <strong>Featured</strong> for up to {MAX_FEATURED_LOCATIONS} locations
+        to cover them in your daily brief; more locations means a longer brief. Drag
+        the handles to reorder. Featured locations are listed first on Home and in
+        the brief.
+      </p>
 
       {isFull ? (
         <p className="text-lg font-bold">
@@ -100,8 +125,10 @@ const Locations = () => {
 
       <LocationList
         savedLocations={savedLocations}
-        primaryId={getPrimaryLocation(savedLocations)?.id}
-        onMakePrimary={onMakePrimary}
+        featuredIds={new Set(getFeaturedLocations(savedLocations).map((e) => e.id))}
+        maxFeatured={MAX_FEATURED_LOCATIONS}
+        onToggleFeatured={onToggleFeatured}
+        onReorder={onReorder}
         onRemove={onRemove}
         disabled={saving}
       />

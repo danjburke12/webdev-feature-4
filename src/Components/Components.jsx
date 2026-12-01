@@ -4,6 +4,7 @@ import Locations from "./Locations/Locations";
 import Settings from "./Settings/Settings";
 import Login from "./Auth/Login";
 import Register from "./Auth/Register";
+import NotFound from "./NotFound/NotFound";
 import * as Env from "../environments";
 import Parse from "parse";
 import { Routes, Route } from "react-router";
@@ -24,6 +25,8 @@ function Components() {
         <Route path="locations" element={<Locations />} />
         <Route path="settings" element={<Settings />} />
       </Route>
+
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

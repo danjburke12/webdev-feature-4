@@ -1,25 +1,24 @@
-import { useNavigate } from "react-router";
-import { checkUser } from "../../Common/Services/Auth/AuthService";
-import { Button } from "@/Components/ui/button";
-import { Card } from "@/Components/ui/card";
+import { useEffect, useState } from "react";
+import { Navigate } from "react-router";
+import { checkUser, verifySession } from "../../Common/Services/Auth/AuthService";
 
+// Shows the page only to a logged-in user. Anyone else, including someone whose
+// saved session has expired, is sent to the login page.
 export default function ProtectedRoute({ element: Component }) {
-    // bring in useNavigate for the button
-    const navigate = useNavigate();
+    const loggedIn = checkUser();
+    const [status, setStatus] = useState("checking"); // checking | valid | invalid
 
-    // show the page if the user is logged in.
-    if (checkUser()) {
-        return <Component />;
-    }
+    useEffect(() => {
+        let ignore = false;
+        verifySession().then((ok) => {
+            if (!ignore) setStatus(ok ? "valid" : "invalid");
+        });
+        return () => {
+            ignore = true;
+        };
+    }, []);
 
-    // if the user is not logged in show the unauthorized message and return button
-    return (
-        <main className="mx-auto flex min-h-svh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
-            <h1 className="loud-title text-4xl sm:text-5xl">Unauthorized!</h1>
-            <Card className="rise">
-                <p className="font-semibold">Log in to see this page.</p>
-                <Button onClick={() => navigate("/", { replace: true })}>Go Back.</Button>
-            </Card>
-        </main>
-    )
+    if (!loggedIn || status === "invalid") return <Navigate to="/" replace />;
+    if (status === "checking") return null;
+    return <Component />;
 }

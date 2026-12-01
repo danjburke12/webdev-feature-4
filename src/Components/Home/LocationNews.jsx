@@ -7,7 +7,9 @@ const formatDate = (isoDate) =>
     : "";
 
 // Scrollable list of local headlines for one saved place.
-const LocationNews = ({ place, label }) => {
+// `refreshKey` changes after Home refreshes the news; the old stories stay
+// on screen until the new ones arrive.
+const LocationNews = ({ place, label, refreshKey = 0 }) => {
   const [stories, setStories] = useState(null); // null while loading
   const [error, setError] = useState("");
 
@@ -15,7 +17,10 @@ const LocationNews = ({ place, label }) => {
     let ignore = false;
     getNewsForLocation(place)
       .then((result) => {
-        if (!ignore) setStories(result);
+        if (!ignore) {
+          setStories(result);
+          setError("");
+        }
       })
       .catch(() => {
         if (!ignore) setError("Local news is unavailable right now.");
@@ -24,7 +29,7 @@ const LocationNews = ({ place, label }) => {
       ignore = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [place.zip, place.neighborhood]);
+  }, [place.zip, place.neighborhood, refreshKey]);
 
   return (
     <section className="flex min-w-0 flex-col gap-2">

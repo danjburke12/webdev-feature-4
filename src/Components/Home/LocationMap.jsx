@@ -9,30 +9,26 @@ import { Card, CardTag } from "@/Components/ui/card";
 // Free map sources: OpenStreetMap base tiles and the Iowa Environmental
 // Mesonet's NEXRAD radar mosaic (US only). Neither needs a key.
 const BASE_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-// OpenStreetMap's license requires this credit on any map that uses its data,
-// commercial or not. It is kept as short as the license allows.
-const BASE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const RADAR_TILES =
   "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png";
 
 const labelFor = (place) => place.neighborhood || place.city || place.zip;
 
-// Pin for a saved location; the primary one is larger and starred.
-const pinIcon = (isPrimary) =>
+// Pin for a saved location; featured ones are larger and starred.
+const pinIcon = (isFeatured) =>
   L.divIcon({
     className: "", // drop Leaflet's default white square
-    html: `<span class="map-pin${isPrimary ? " map-pin-primary" : ""}">${isPrimary ? "★" : ""}</span>`,
-    iconSize: isPrimary ? [34, 34] : [22, 22],
-    iconAnchor: isPrimary ? [17, 17] : [11, 11],
-    popupAnchor: [0, isPrimary ? -17 : -11],
+    html: `<span class="map-pin${isFeatured ? " map-pin-featured" : ""}">${isFeatured ? "★" : ""}</span>`,
+    iconSize: isFeatured ? [34, 34] : [22, 22],
+    iconAnchor: isFeatured ? [17, 17] : [11, 11],
+    popupAnchor: [0, isFeatured ? -17 : -11],
   });
 
 // Popup content built from text nodes, so place names are never read as HTML.
-const popupFor = ({ place, weather, isPrimary }) => {
+const popupFor = ({ place, weather, isFeatured }) => {
   const box = document.createElement("div");
   const title = document.createElement("strong");
-  title.textContent = `${labelFor(place)}${isPrimary ? " (primary)" : ""}`;
+  title.textContent = `${labelFor(place)}${isFeatured ? " (featured)" : ""}`;
   const detail = document.createElement("div");
   detail.textContent = weather
     ? `${place.zip} · ${weather.current}° ${weather.conditions}`
@@ -43,16 +39,18 @@ const popupFor = ({ place, weather, isPrimary }) => {
 
 // A Leaflet map of the saved locations, sized by its parent. `interactive`
 // turns on scroll-wheel zoom (used for the large map in the dialog).
-// `tiles` is Home's list of { id, place, weather, isPrimary }.
+// `tiles` is Home's list of { id, place, weather, isFeatured }.
 const MapView = ({ tiles, showRadar, interactive = false, label }) => {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
 
   // create the map once
   useEffect(() => {
-    const map = L.map(containerRef.current, { scrollWheelZoom: interactive });
-    L.tileLayer(BASE_TILES, { attribution: BASE_ATTRIBUTION, maxZoom: 18 }).addTo(map);
-    map.attributionControl.setPrefix(false); // drop the optional "Leaflet" credit
+    const map = L.map(containerRef.current, {
+      scrollWheelZoom: interactive,
+      attributionControl: false,
+    });
+    L.tileLayer(BASE_TILES, { maxZoom: 18 }).addTo(map);
     map.setView([39.5, -98.35], 3); // continental US until pins load
     mapRef.current = map;
 
@@ -78,10 +76,10 @@ const MapView = ({ tiles, showRadar, interactive = false, label }) => {
 
     const markers = pins.map((tile) =>
       L.marker([tile.place.latitude, tile.place.longitude], {
-        icon: pinIcon(tile.isPrimary),
+        icon: pinIcon(tile.isFeatured),
         title: labelFor(tile.place),
-        alt: `${labelFor(tile.place)}${tile.isPrimary ? ", primary location" : ""}`,
-        zIndexOffset: tile.isPrimary ? 1000 : 0,
+        alt: `${labelFor(tile.place)}${tile.isFeatured ? ", featured location" : ""}`,
+        zIndexOffset: tile.isFeatured ? 1000 : 0,
       }).bindPopup(popupFor(tile))
     );
     const group = L.featureGroup(markers).addTo(map);
@@ -114,9 +112,13 @@ const RADAR_SCALE =
 
 // Key for the radar overlay, shown in the map's bottom-left corner.
 const RadarLegend = () => (
-  <div className="pointer-events-none absolute bottom-2 left-2 z-[1001] flex w-40 max-w-[60%] flex-col gap-1 rounded-sm border-2 border-[#111] bg-white/90 px-2 py-1 text-[10px] leading-tight font-bold text-[#111]">
+  <div className="pointer-events-none absolute bottom-2 left-2 z-[1001] flex w-40 max-w-[60%] flex-col gap-1 rounded-sm border-2 border-foreground bg-card px-2 py-1.5 text-[10px] leading-tight font-bold text-card-foreground shadow-[3px_3px_0_var(--foreground)]">
     <span className="tracking-wider uppercase">Radar: precipitation</span>
-    <span aria-hidden="true" className="h-2 w-full" style={{ background: RADAR_SCALE }} />
+    <span
+      aria-hidden="true"
+      className="h-2.5 w-full border-2 border-foreground"
+      style={{ background: RADAR_SCALE }}
+    />
     <span className="flex justify-between">
       <span>Light</span>
       <span>Moderate</span>

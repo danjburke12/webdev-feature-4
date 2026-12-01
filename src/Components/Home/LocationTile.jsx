@@ -37,7 +37,7 @@ const pickIcon = (code, isDay) => {
 
 // One row per saved location: its weather on the left, a scrollable list of
 // local news on the right (stacked on small screens).
-const LocationTile = ({ place, weather, isPrimary, index }) => {
+const LocationTile = ({ place, weather, isFeatured, index, refreshKey }) => {
   const cityLine = [place.city, place.stateCode].filter(Boolean).join(", ");
   const label = place.neighborhood || place.city || place.zip;
 
@@ -54,7 +54,7 @@ const LocationTile = ({ place, weather, isPrimary, index }) => {
           <div className="flex min-w-0 flex-col gap-1">
             <CardTitle className="text-3xl tabular-nums">{place.zip}</CardTitle>
             {cityLine && <CardDescription>{cityLine}</CardDescription>}
-            {isPrimary && <Badge className="mt-1">Primary</Badge>}
+            {isFeatured && <Badge className="mt-1">Featured</Badge>}
           </div>
           {weather && (
             <p className="loud-number shrink-0 text-6xl tabular-nums">
@@ -92,7 +92,7 @@ const LocationTile = ({ place, weather, isPrimary, index }) => {
         )}
       </div>
 
-      <LocationNews place={place} label={label} />
+      <LocationNews place={place} label={label} refreshKey={refreshKey} />
     </Card>
   );
 };

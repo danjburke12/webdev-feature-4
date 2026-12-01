@@ -33,6 +33,33 @@ const cityZipCache = new Map();
 
 const isAbort = (error) => error?.name === "AbortError";
 
+// Zippopotam's coordinates can be miles off (46556 lands south of Notre Dame),
+// so pins use the postcode point from OpenStreetMap (Photon) when it has one.
+// Resolves with { latitude, longitude }, or null when unavailable.
+const postcodeCenters = new Map();
+export const lookupZipCenter = async (zip, signal) => {
+  if (postcodeCenters.has(zip)) return postcodeCenters.get(zip);
+  try {
+    const params = new URLSearchParams({ q: zip, limit: "5", lang: "en", bbox: US_BBOX });
+    const response = await fetch(`${PHOTON_API}?${params}`, { signal });
+    if (!response.ok) return null;
+    const data = await response.json();
+    const match = (data.features ?? []).find(
+      (feature) =>
+        feature.properties?.osm_value === "postcode" &&
+        feature.properties?.name === zip &&
+        feature.properties?.countrycode === "US"
+    );
+    const [longitude, latitude] = match?.geometry?.coordinates ?? [];
+    const center = Number.isFinite(latitude) ? { latitude, longitude } : null;
+    postcodeCenters.set(zip, center);
+    return center;
+  } catch (error) {
+    if (isAbort(error)) throw error;
+    return null; // not cached, so a later call can retry
+  }
+};
+
 // Resolve a 5-digit zip to { zip, city, state, stateCode, latitude, longitude }.
 // Resolves with null when the zip does not exist.
 export const lookupZip = async (zip, signal) => {
@@ -47,14 +74,15 @@ export const lookupZip = async (zip, signal) => {
 
   const data = await response.json();
   const match = data.places?.[0];
+  const center = match ? await lookupZipCenter(zip, signal) : null;
   const place = match
     ? {
         zip,
         city: match["place name"],
         state: match.state,
         stateCode: match["state abbreviation"],
-        latitude: Number(match.latitude),
-        longitude: Number(match.longitude),
+        latitude: center?.latitude ?? Number(match.latitude),
+        longitude: center?.longitude ?? Number(match.longitude),
         neighborhood: "",
       }
     : null;

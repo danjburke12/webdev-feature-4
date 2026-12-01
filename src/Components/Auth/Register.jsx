@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   checkUser,
+  verifySession,
   createUser,
   validatePassword,
 } from "../../Common/Services/Auth/AuthService";
@@ -21,7 +22,10 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (checkUser()) navigate("/home", { replace: true });
+    if (!checkUser()) return;
+    verifySession().then((ok) => {
+      if (ok) navigate("/home", { replace: true });
+    });
   }, [navigate]);
 
   const onChange = (e) => {

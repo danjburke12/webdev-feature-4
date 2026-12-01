@@ -1,27 +1,30 @@
 import { runCloudFunction } from "./newsService";
 
-// The daily brief for the user's primary location, written by the getDailyBrief
-// Cloud Code function (cloud/main.js) from weather, alerts and local news.
-// Resolves with { text, ai, generatedAt, place }, or null when Cloud Code is
-// not available yet (the caller then shows buildBasicBrief instead).
+// The daily brief for the user's featured locations (up to five), written by
+// the getDailyBrief Cloud Code function (cloud/main.js) from weather, alerts and
+// local news. Resolves with { text, ai, generatedAt, places }, or null when
+// Cloud Code is not available yet (the caller then shows buildBasicBrief).
+// `text` is paragraphs separated by blank lines: a greeting, then one per place.
 export const getDailyBrief = async () => {
   const brief = await runCloudFunction("getDailyBrief");
   return brief?.text ? brief : null;
 };
 
-// Plain one-paragraph summary built in the browser, with no AI involved.
-export const buildBasicBrief = ({ firstName, place, weather, stories }) => {
-  const parts = [`Hey ${firstName || "there"},`];
-  if (weather) {
-    parts.push(
-      `it's ${weather.current}° and ${weather.conditions.toLowerCase()} in ${place}, with a high of ${weather.high}° and a low of ${weather.low}°.`
-    );
-  } else {
-    parts.push(`here's the latest for ${place}.`);
+// Plain summary built in the browser, with no AI involved.
+// `entries` is [{ place (name), weather, stories }], one per featured location.
+export const buildBasicBrief = ({ firstName, entries }) => {
+  const paragraphs = [`Hey ${firstName || "there"}, here's the latest.`];
+  for (const { place, weather, stories } of entries) {
+    const parts = [`${place}:`];
+    if (weather) {
+      parts.push(
+        `it's ${weather.current}° and ${weather.conditions.toLowerCase()}, with a high of ${weather.high}° and a low of ${weather.low}°.`
+      );
+    }
+    if (stories.length > 0) {
+      parts.push(`In the news: ${stories.slice(0, 2).map((story) => story.headline).join("; ")}.`);
+    }
+    paragraphs.push(parts.join(" "));
   }
-  if (stories.length > 0) {
-    const headlines = stories.slice(0, 2).map((story) => story.headline);
-    parts.push(`In the news: ${headlines.join("; ")}.`);
-  }
-  return parts.join(" ");
+  return paragraphs.join("\n\n");
 };

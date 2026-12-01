@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { checkUser, loginUser } from "../../Common/Services/Auth/AuthService";
+import { checkUser, loginUser, verifySession } from "../../Common/Services/Auth/AuthService";
 import AuthForm from "./AuthForm";
 import AuthPage from "./AuthPage";
 
@@ -13,7 +13,11 @@ const Login = () => {
 
   // already logged in, then skip form
   useEffect(() => {
-    if (checkUser()) navigate("/home", { replace: true });
+    if (!checkUser()) return;
+    // only skip the form when the saved session is still valid
+    verifySession().then((ok) => {
+      if (ok) navigate("/home", { replace: true });
+    });
   }, [navigate]);
 
   const onChange = (e) => {

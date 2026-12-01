@@ -52,3 +52,22 @@ export const checkUser = () => {
 export const getCurrentUser = () => {
   return Parse.User.current() ?? null;
 };
+
+// Ask the server whether the cached session is still good. A stale session
+// (expired, or from another server) is cleared so the app sends the user to
+// log in. Resolves true when logged in. Network errors keep the session.
+export const verifySession = async () => {
+  const user = Parse.User.current();
+  if (!user?.authenticated()) return false;
+  try {
+    await user.fetch();
+    return true;
+  } catch (error) {
+    // 209 invalid session token, 101 user no longer exists
+    if (error?.code === Parse.Error.INVALID_SESSION_TOKEN || error?.code === Parse.Error.OBJECT_NOT_FOUND) {
+      await Parse.User.logOut().catch(() => {});
+      return false;
+    }
+    return true;
+  }
+};

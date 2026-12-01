@@ -89,13 +89,16 @@ const fetchPatchInBrowser = async ({ city, state }) => {
 
 const newsRequests = new Map(); // one request per place per page load
 
-// News for one saved place ({ zip, neighborhood, city, state }).
-export const getNewsForLocation = (place) => {
+// News for one saved place ({ zip, neighborhood, city, state }). With
+// { refresh: true } the server skips its 30 minute cache and fetches fresh stories.
+export const getNewsForLocation = (place, { refresh = false } = {}) => {
   const key = `${place.zip}|${place.neighborhood}`;
+  if (refresh) newsRequests.delete(key);
   if (!newsRequests.has(key)) {
     const request = runCloudFunction("getLocalNews", {
       zip: place.zip,
       neighborhood: place.neighborhood,
+      refresh,
     })
       .then((result) => result?.stories ?? fetchPatchInBrowser(place))
       .catch((error) => {

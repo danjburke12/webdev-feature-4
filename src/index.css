@@ -168,8 +168,8 @@
   }
 }
 
-/* Map pins (LocationMap): flat, no offset shadow. The primary location's pin
-   is larger and starred. */
+/* Map pins (LocationMap): flat, no offset shadow. Featured locations' pins
+   are larger and starred. */
 .map-pin {
   display: flex;
   width: 22px;
@@ -180,11 +180,68 @@
   border-radius: 9999px;
   background: var(--secondary);
 }
-.map-pin-primary {
+.map-pin-featured {
   width: 34px;
   height: 34px;
   background: var(--accent);
   color: #111;
   font-size: 18px;
   line-height: 1;
+}
+
+/* Leaflet zoom buttons and popups (LocationMap): squared, inked and flat
+   like the rest of the site, in the theme's card colors. */
+.leaflet-bar {
+  border: 2px solid #06281a;
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 #06281a;
+  overflow: hidden;
+}
+/* white buttons with a green sign; gold on hover, green when pressed */
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  width: 34px;
+  height: 34px;
+  border-bottom: 2px solid #06281a;
+  background-color: #fff;
+  color: #06281a;
+  font-family: var(--font-heading, inherit);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 32px;
+}
+.leaflet-bar a:last-child {
+  border-bottom: 0;
+}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus-visible {
+  background-color: #d39f10;
+  color: #06281a;
+}
+.leaflet-bar a:active {
+  background-color: #0b5d34;
+  color: #fff;
+}
+.leaflet-bar a:focus-visible {
+  outline: 3px solid #0b5d34;
+  outline-offset: -3px;
+}
+.leaflet-bar a.leaflet-disabled {
+  background-color: #efefef;
+  color: #8aa092;
+  cursor: not-allowed;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  border: 2px solid var(--foreground);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 3px 3px 0 var(--foreground);
+}
+.leaflet-popup-content {
+  font-family: inherit;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--card-foreground);
 }

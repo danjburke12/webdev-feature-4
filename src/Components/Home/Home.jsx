@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { RefreshCw } from "lucide-react";
 import {
-  getPrimaryLocation,
+  getFeaturedLocations,
   getSavedLocations,
   placeFromEntry,
 } from "../../Common/Services/locationService";
+import { lookupZipCenter } from "../../Common/Services/geoService";
+import { getNewsForLocation } from "../../Common/Services/newsService";
 import { getWeatherForLocations } from "../../Common/Services/weatherService";
 import { Button } from "@/Components/ui/button";
 import DailyBrief from "./DailyBrief";
@@ -14,13 +17,25 @@ import LocationTile from "./LocationTile";
 const NAV_HEIGHT = 96; // px the floating nav covers at the top of the window
 const MAP_MARGIN = 24; // px kept clear below the map
 
-// Home: the daily brief for the primary location, then one tile per saved
-// location with its weather and local news. Primary location comes first.
+// Home: the daily brief for the featured locations, then one tile per saved
+// location with its weather and local news. Featured locations come first.
 const Home = () => {
-  const [tiles, setTiles] = useState([]); // [{ id, place, weather, isPrimary }]
+  const [tiles, setTiles] = useState([]); // [{ id, place, weather, isFeatured }]
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const mapColumnRef = useRef(null);
+
+  // Ask the server for fresh news for every location, then have the tiles reload it.
+  const refreshNews = async () => {
+    setRefreshing(true);
+    await Promise.allSettled(
+      tiles.map((tile) => getNewsForLocation(tile.place, { refresh: true }))
+    );
+    setRefreshKey((key) => key + 1);
+    setRefreshing(false);
+  };
 
   // The map starts level with the first location tile and, with the page at
   // the top, reaches the bottom of the window. Its height is based on where
@@ -52,16 +67,28 @@ const Home = () => {
       const savedLocations = await getSavedLocations();
       // weather failing should not hide the news
       const reports = await getWeatherForLocations(savedLocations).catch(() => []);
-      const primaryId = getPrimaryLocation(savedLocations)?.id;
+      const featuredIds = new Set(getFeaturedLocations(savedLocations).map((e) => e.id));
+
+      // Stored zip coordinates can be miles off; pin zip-only places at the
+      // postcode center. Failures keep the stored point.
+      const places = await Promise.all(
+        savedLocations.map(async (entry) => {
+          const place = placeFromEntry(entry);
+          if (place.neighborhood) return place;
+          const center = await lookupZipCenter(place.zip).catch(() => null);
+          return center ? { ...place, ...center } : place;
+        })
+      );
 
       return savedLocations
-        .map((entry) => ({
+        .map((entry, index) => ({
           id: entry.id,
-          place: placeFromEntry(entry),
+          place: places[index],
           weather: reports.find((report) => report.id === entry.id) ?? null,
-          isPrimary: entry.id === primaryId,
+          isFeatured: featuredIds.has(entry.id),
         }))
-        .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+        // featured first; the sort is stable, so list order is kept within each group
+        .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
     };
 
     load()
@@ -72,11 +99,19 @@ const Home = () => {
 
   if (loading) return <p className="text-lg font-bold">Loading your locations...</p>;
 
-  const primary = tiles[0];
+  const featured = tiles.filter((tile) => tile.isFeatured);
 
   return (
     <div className="flex flex-col gap-9">
-      <h1 className="loud-title text-4xl sm:text-6xl">Home</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="loud-title text-4xl sm:text-6xl">Home</h1>
+        {tiles.length > 0 && (
+          <Button type="button" variant="outline" onClick={refreshNews} disabled={refreshing}>
+            <RefreshCw aria-hidden="true" className={refreshing ? "animate-spin" : undefined} />
+            {refreshing ? "Refreshing..." : "Refresh news"}
+          </Button>
+        )}
+      </div>
       {error ? (
         <p
           role="alert"
@@ -97,7 +132,7 @@ const Home = () => {
         // brief across the top; below it the location tiles take the left three
         // quarters and the map the right quarter, starting level with the tiles
         <div className="flex flex-col gap-9">
-          <DailyBrief place={primary.place} weather={primary.weather} />
+          {featured.length > 0 && <DailyBrief tiles={featured} />}
           <div className="grid items-start gap-9 lg:grid-cols-4">
           <ul className="flex min-w-0 flex-col gap-9 lg:col-span-3">
             {tiles.map((tile, index) => (
@@ -105,7 +140,8 @@ const Home = () => {
                 <LocationTile
                   place={tile.place}
                   weather={tile.weather}
-                  isPrimary={tile.isPrimary}
+                  isFeatured={tile.isFeatured}
+                  refreshKey={refreshKey}
                   index={index}
                 />
               </li>
