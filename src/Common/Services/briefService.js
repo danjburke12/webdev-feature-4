@@ -5,8 +5,9 @@ import { runCloudFunction } from "./newsService";
 // local news. Resolves with { text, ai, generatedAt, places }, or null when
 // Cloud Code is not available yet (the caller then shows buildBasicBrief).
 // `text` is paragraphs separated by blank lines: a greeting, then one per place.
-export const getDailyBrief = async () => {
-  const brief = await runCloudFunction("getDailyBrief");
+// { refresh: true } skips the 3 hour cache and writes a new brief.
+export const getDailyBrief = async ({ refresh = false } = {}) => {
+  const brief = await runCloudFunction("getDailyBrief", { refresh });
   return brief?.text ? brief : null;
 };
 

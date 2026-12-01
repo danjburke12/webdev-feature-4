@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router";
 import { cn } from "@/lib/utils";
+import Logo from "./Logo";
 
 const navLinkClass = ({ isActive }) =>
   cn(
@@ -20,6 +21,10 @@ const Layout = () => {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 -bottom-4 -z-10 bg-background/70 backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_65%,transparent)]"
         />
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <NavLink to="/home" aria-label="Life Hub home" className="rounded-md outline-none focus-visible:ring-4 focus-visible:ring-ring">
+          <Logo className="size-10" />
+        </NavLink>
         <nav className="flex flex-wrap gap-3">
           <NavLink to="/home" className={navLinkClass}>
             Home
@@ -31,6 +36,7 @@ const Layout = () => {
             Settings
           </NavLink>
         </nav>
+        </div>
       </header>
       <main className="flex flex-col gap-8 pb-10">
         <Outlet />

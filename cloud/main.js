@@ -4,7 +4,7 @@
 // Functions (both require a logged-in user):
 //   getLocalNews({ zip, neighborhood, refresh })  -> { stories: [...] }
 //     refresh: true skips the 30 minute cache (at most once a minute per place)
-//   getDailyBrief()                      -> { text, ai, generatedAt, places: [...] }
+//   getDailyBrief({ refresh })           -> { text, ai, generatedAt, places: [...] }
 //     covers the user's featured locations (up to 5), one paragraph per place
 //   suggestPlaceNames({ query })         -> { names: [...] } spelling fixes
 //
@@ -21,8 +21,12 @@
 
 const NEWS_TTL_MS = 30 * 60 * 1000; // refetch a location's feeds at most every 30 min
 const MIN_MANUAL_REFRESH_MS = 60 * 1000; // a manual refresh is skipped if the copy is newer than this
+// (applies to both news and the AI brief)
 const BRIEF_TTL_MS = 3 * 60 * 60 * 1000; // one AI call per user per 3 hours
 const FALLBACK_BRIEF_TTL_MS = 15 * 60 * 1000; // retry sooner when the AI call failed
+// Bump when BRIEF_INSTRUCTIONS or the brief data changes: stored briefs from an
+// older version are then rewritten on the next request instead of reused.
+const BRIEF_VERSION = 2;
 const MAX_STORIES = 20;
 const HTTP_TIMEOUT_MS = 8000;
 
@@ -538,15 +542,26 @@ const templateBrief = ({ firstName, places }) => {
   return paragraphs.join("\n\n");
 };
 
-const briefRequests = new Map(); // user id -> brief in progress, so requests share it
+// brief in progress, keyed by user + featured places + manual-refresh flag, so
+// identical requests share one AI call but a request after a change (new
+// featured set, or Refresh) never gets an in-flight brief for the old state
+const briefRequests = new Map();
 
 Parse.Cloud.define("getDailyBrief", async (request) => {
   const user = requireUser(request);
-  if (!briefRequests.has(user.id)) {
-    const pending = buildDailyBrief(user).finally(() => briefRequests.delete(user.id));
-    briefRequests.set(user.id, pending);
+  const force = request.params.refresh === true;
+
+  const { entries, placeKey } = await loadFeatured(user);
+  if (entries.length === 0) return { text: null };
+
+  const requestKey = `${user.id}|${force}|${placeKey}`;
+  if (!briefRequests.has(requestKey)) {
+    const pending = buildDailyBrief(user, entries, placeKey, { force }).finally(() =>
+      briefRequests.delete(requestKey)
+    );
+    briefRequests.set(requestKey, pending);
   }
-  return briefRequests.get(user.id);
+  return briefRequests.get(requestKey);
 });
 
 const MAX_FEATURED = 5;
@@ -591,21 +606,22 @@ const gatherPlace = async (entry, headlineLimit) => {
   };
 };
 
-const buildDailyBrief = async (user) => {
+// The user's featured locations (in order) and the key that identifies them
+// and the brief version; a stored brief is reused only when its key matches.
+const loadFeatured = async (user) => {
   const saved = await new Parse.Query("userLocation")
     .equalTo("user", user)
     .include("location")
     .ascending("createdAt")
     .find(MASTER);
   const entries = featuredEntries(saved).filter((item) => item.get("location"));
-  if (entries.length === 0) return { text: null };
+  const placeKey = `v${BRIEF_VERSION}:${entries
+    .map((item) => feedKeyFor(item.get("zip"), cleanNeighborhood(item.get("neighborhood"))))
+    .join("~")}`;
+  return { entries, placeKey };
+};
 
-  const placeKey = entries
-    .map((item) =>
-      feedKeyFor(item.get("zip"), cleanNeighborhood(item.get("neighborhood")))
-    )
-    .join("~");
-
+const buildDailyBrief = async (user, entries, placeKey, { force = false } = {}) => {
   // Reuse the stored brief while it is fresh, so each user costs few AI calls.
   // one stored brief per user; remove any extras left by overlapping requests
   const [existing, ...extras] = await new Parse.Query("dailyBrief")
@@ -622,7 +638,12 @@ const buildDailyBrief = async (user) => {
 
   if (existing && existing.get("placeKey") === placeKey) {
     const age = Date.now() - existing.get("generatedAt").getTime();
-    const ttl = existing.get("ai") ? BRIEF_TTL_MS : FALLBACK_BRIEF_TTL_MS;
+    // a manual refresh still reuses a brief made in the last minute
+    const ttl = force
+      ? MIN_MANUAL_REFRESH_MS
+      : existing.get("ai")
+        ? BRIEF_TTL_MS
+        : FALLBACK_BRIEF_TTL_MS;
     if (age < ttl) {
       return {
         text: existing.get("text"),

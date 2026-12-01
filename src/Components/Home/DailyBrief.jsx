@@ -26,7 +26,9 @@ const BriefParagraph = ({ text, names }) => {
 
 // Conversational summary of the featured locations (up to five), shown at the
 // top of Home. Uses the AI brief from Cloud Code; falls back to a basic summary.
-const DailyBrief = ({ tiles }) => {
+// `refreshKey` changes after Home refreshes; the old brief stays on screen
+// until the new one arrives.
+const DailyBrief = ({ tiles, refreshKey = 0 }) => {
   const [brief, setBrief] = useState(null); // { text, ai }
   const [error, setError] = useState("");
 
@@ -55,7 +57,10 @@ const DailyBrief = ({ tiles }) => {
 
     load()
       .then((result) => {
-        if (!ignore) setBrief(result);
+        if (!ignore) {
+          setBrief(result);
+          setError("");
+        }
       })
       .catch(() => {
         if (!ignore) setError("Your daily brief is unavailable right now.");
@@ -66,7 +71,7 @@ const DailyBrief = ({ tiles }) => {
     };
     // reload only when the featured places change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, refreshKey]);
 
   const summary = names.length > 1 ? `${names.length} locations` : names[0];
 

@@ -7,6 +7,7 @@ import {
   placeFromEntry,
 } from "../../Common/Services/locationService";
 import { lookupZipCenter } from "../../Common/Services/geoService";
+import { getDailyBrief } from "../../Common/Services/briefService";
 import { getNewsForLocation } from "../../Common/Services/newsService";
 import { getWeatherForLocations } from "../../Common/Services/weatherService";
 import { Button } from "@/Components/ui/button";
@@ -27,12 +28,16 @@ const Home = () => {
   const [refreshKey, setRefreshKey] = useState(0);
   const mapColumnRef = useRef(null);
 
-  // Ask the server for fresh news for every location, then have the tiles reload it.
+  // Ask the server for fresh news for every location, then a new brief written
+  // from it, then have the tiles and the brief reload.
   const refreshNews = async () => {
     setRefreshing(true);
     await Promise.allSettled(
       tiles.map((tile) => getNewsForLocation(tile.place, { refresh: true }))
     );
+    if (tiles.some((tile) => tile.isFeatured)) {
+      await getDailyBrief({ refresh: true }).catch(() => null);
+    }
     setRefreshKey((key) => key + 1);
     setRefreshing(false);
   };
@@ -108,7 +113,7 @@ const Home = () => {
         {tiles.length > 0 && (
           <Button type="button" variant="outline" onClick={refreshNews} disabled={refreshing}>
             <RefreshCw aria-hidden="true" className={refreshing ? "animate-spin" : undefined} />
-            {refreshing ? "Refreshing..." : "Refresh news"}
+            {refreshing ? "Refreshing..." : "Refresh"}
           </Button>
         )}
       </div>
@@ -132,7 +137,7 @@ const Home = () => {
         // brief across the top; below it the location tiles take the left three
         // quarters and the map the right quarter, starting level with the tiles
         <div className="flex flex-col gap-9">
-          {featured.length > 0 && <DailyBrief tiles={featured} />}
+          {featured.length > 0 && <DailyBrief tiles={featured} refreshKey={refreshKey} />}
           <div className="grid items-start gap-9 lg:grid-cols-4">
           <ul className="flex min-w-0 flex-col gap-9 lg:col-span-3">
             {tiles.map((tile, index) => (
