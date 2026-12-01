@@ -37,12 +37,18 @@ const popupFor = ({ place, weather, isFeatured }) => {
   return box;
 };
 
+// Zoom and pan so every pin is visible and the group sits in the middle.
+const fitPins = (map, bounds) =>
+  map.fitBounds(bounds, { padding: [40, 40], maxZoom: 9, animate: false });
+
 // A Leaflet map of the saved locations, sized by its parent. `interactive`
 // turns on scroll-wheel zoom (used for the large map in the dialog).
 // `tiles` is Home's list of { id, place, weather, isFeatured }.
 const MapView = ({ tiles, showRadar, interactive = false, label }) => {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const boundsRef = useRef(null); // area covering all pins, to keep them centered
+  const movedRef = useRef(false); // true once the user pans or zooms by hand
 
   // create the map once
   useEffect(() => {
@@ -54,11 +60,24 @@ const MapView = ({ tiles, showRadar, interactive = false, label }) => {
     map.setView([39.5, -98.35], 3); // continental US until pins load
     mapRef.current = map;
 
-    // keep the map drawn correctly when its box changes size
-    const observer = new ResizeObserver(() => map.invalidateSize());
+    // keep the map drawn correctly when its box changes size, and, unless the
+    // user has moved the map, keep the pins centered in the new size
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+      if (boundsRef.current && !movedRef.current) fitPins(map, boundsRef.current);
+    });
     observer.observe(containerRef.current);
 
+    const container = containerRef.current;
+    const markMoved = () => {
+      movedRef.current = true;
+    };
+    container.addEventListener("pointerdown", markMoved);
+    container.addEventListener("wheel", markMoved, { passive: true });
+
     return () => {
+      container.removeEventListener("pointerdown", markMoved);
+      container.removeEventListener("wheel", markMoved);
       observer.disconnect();
       map.remove();
       mapRef.current = null;
@@ -84,7 +103,9 @@ const MapView = ({ tiles, showRadar, interactive = false, label }) => {
     );
     const group = L.featureGroup(markers).addTo(map);
     map.invalidateSize();
-    map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: 9 });
+    boundsRef.current = group.getBounds();
+    movedRef.current = false;
+    fitPins(map, boundsRef.current);
 
     return () => group.remove();
   }, [tiles]);
