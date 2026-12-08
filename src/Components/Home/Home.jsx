@@ -74,44 +74,72 @@ const Home = () => {
     };
   }, [tiles.length]);
 
+  // Show the tiles as soon as the saved locations arrive. Weather and better pin
+  // positions come from outside services, so they are filled in afterward and a
+  // slow one never holds up the page.
   useEffect(() => {
-    const load = async () => {
-      const savedLocations = await getSavedLocations();
-      // weather failing should not hide the news
-      const reports = await getWeatherForLocations(savedLocations).catch(() => []);
-      const featuredIds = new Set(getFeaturedLocations(savedLocations).map((e) => e.id));
-
-      // Stored zip coordinates can be miles off; pin zip-only places at the
-      // postcode center. Failures keep the stored point.
-      const places = await Promise.all(
-        savedLocations.map(async (entry) => {
-          const place = placeFromEntry(entry);
-          if (place.neighborhood) return place;
-          const center = await lookupZipCenter(place.zip).catch(() => null);
-          return center ? { ...place, ...center } : place;
-        })
+    let ignore = false;
+    const updateTile = (id, changes) =>
+      setTiles((prev) =>
+        prev.map((tile) => (tile.id === id ? { ...tile, ...changes(tile) } : tile))
       );
 
-      return savedLocations
-        .map((entry, index) => ({
+    const load = async () => {
+      const savedLocations = await getSavedLocations();
+      if (ignore) return;
+      const featuredIds = new Set(getFeaturedLocations(savedLocations).map((e) => e.id));
+      const initial = savedLocations
+        .map((entry) => ({
           id: entry.id,
-          place: places[index],
-          weather: reports.find((report) => report.id === entry.id) ?? null,
+          place: placeFromEntry(entry),
+          weather: undefined, // undefined while loading, null when unavailable
           isFeatured: featuredIds.has(entry.id),
         }))
         // featured first; the sort is stable, so list order is kept within each group
         .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
+      setTiles(initial);
+
+      getWeatherForLocations(savedLocations)
+        .catch(() => [])
+        .then((reports) => {
+          if (ignore) return;
+          initial.forEach(({ id }) =>
+            updateTile(id, () => ({
+              weather: reports.find((report) => report.id === id) ?? null,
+            }))
+          );
+        });
+
+      // Stored zip coordinates can be miles off; move zip-only pins to the
+      // postcode center. Failures keep the stored point.
+      initial
+        .filter(({ place }) => !place.neighborhood)
+        .forEach(async ({ id, place }) => {
+          const center = await lookupZipCenter(place.zip).catch(() => null);
+          if (center && !ignore) {
+            updateTile(id, (tile) => ({ place: { ...tile.place, ...center } }));
+          }
+        });
     };
 
     load()
-      .then(setTiles)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   if (loading) return <p className="text-lg font-bold">Loading your locations...</p>;
 
   const featured = tiles.filter((tile) => tile.isFeatured);
+  // the basic (non-AI) brief quotes the weather, so wait for it to settle
+  const briefReady = featured.length > 0 && featured.every((tile) => tile.weather !== undefined);
 
   return (
     <div className="flex flex-col gap-9">
@@ -137,7 +165,7 @@ const Home = () => {
         // location tiles the right three quarters (the map comes after the tiles
         // on small screens), starting level with the tiles
         <div className="flex flex-col gap-9">
-          {featured.length > 0 && <DailyBrief tiles={featured} refreshKey={refreshKey} />}
+          {briefReady && <DailyBrief tiles={featured} refreshKey={refreshKey} />}
           <div className="grid items-start gap-9 lg:grid-cols-4">
           <ul className="flex min-w-0 flex-col gap-9 lg:order-2 lg:col-span-3">
             {tiles.map((tile, index) => (
