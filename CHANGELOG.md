@@ -1,3 +1,6 @@
+# 1.0.0 (2026-12-12)
+This release adds a unified weather and news homepage, AI summaries, games, theming, UI enhancments and more
+
 # 0.3.0 (2026-11-06)
 Added auth, protected routing, and refactored code structure
 
