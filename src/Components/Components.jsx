@@ -1,6 +1,9 @@
 import Home from "./Home/Home";
 import Layout from "./Layout";
 import Locations from "./Locations/Locations";
+import Games from "./Games/Games";
+import Kabloom from "./Games/Kabloom/Kabloom";
+import Krillion from "./Games/Krillion/Krillion";
 import Settings from "./Settings/Settings";
 import Login from "./Auth/Login";
 import Register from "./Auth/Register";
@@ -23,6 +26,11 @@ function Components() {
       <Route element={<ProtectedRoute element={Layout} />}>
         <Route path="home" element={<Home />} />
         <Route path="locations" element={<Locations />} />
+        <Route path="games">
+          <Route index element={<Games />} />
+          <Route path="krillion" element={<Krillion />} />
+          <Route path="kabloom" element={<Kabloom />} />
+        </Route>
         <Route path="settings" element={<Settings />} />
       </Route>
 

@@ -35,6 +35,9 @@ const Layout = () => {
             <NavLink to="/locations" className={navLinkClass}>
               Locations
             </NavLink>
+            <NavLink to="/games" className={navLinkClass}>
+              Games
+            </NavLink>
             <NavLink to="/settings" className={navLinkClass}>
               Settings
             </NavLink>

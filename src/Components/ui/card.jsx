@@ -1,4 +1,5 @@
 import { cn } from "cn"
+import { Slot } from "radix-ui"
 
 // Offset shadow color; alternate tones across a grid for variety.
 const tones = {
@@ -10,10 +11,13 @@ const tones = {
 function Card({
   className,
   tone = "accent",
+  asChild = false,
   ...props
 }) {
+  const Comp = asChild ? Slot.Root : "div"
+
   return (
-    <div
+    <Comp
       data-slot="card"
       className={cn(
         "relative flex flex-col gap-4 rounded-lg border-2 border-foreground bg-card p-5 text-card-foreground",
