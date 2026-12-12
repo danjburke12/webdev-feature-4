@@ -33,6 +33,13 @@ const cityZipCache = new Map();
 
 const isAbort = (error) => error?.name === "AbortError";
 
+// Photon's public server sometimes never answers, so give up after a while.
+const PHOTON_TIMEOUT_MS = 4000;
+const photonSignal = (signal) => {
+  const timeout = AbortSignal.timeout(PHOTON_TIMEOUT_MS);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+};
+
 // Zippopotam's coordinates can be miles off (46556 lands south of Notre Dame),
 // so pins use the postcode point from OpenStreetMap (Photon) when it has one.
 // Resolves with { latitude, longitude }, or null when unavailable.
@@ -41,7 +48,7 @@ export const lookupZipCenter = async (zip, signal) => {
   if (postcodeCenters.has(zip)) return postcodeCenters.get(zip);
   try {
     const params = new URLSearchParams({ q: zip, limit: "5", lang: "en", bbox: US_BBOX });
-    const response = await fetch(`${PHOTON_API}?${params}`, { signal });
+    const response = await fetch(`${PHOTON_API}?${params}`, { signal: photonSignal(signal) });
     if (!response.ok) return null;
     const data = await response.json();
     const match = (data.features ?? []).find(
@@ -221,7 +228,7 @@ const searchPhoton = async (query, signal) => {
   ["locality", "district", "city", "other"].forEach((layer) =>
     params.append("layer", layer)
   );
-  const response = await fetch(`${PHOTON_API}?${params}`, { signal });
+  const response = await fetch(`${PHOTON_API}?${params}`, { signal: photonSignal(signal) });
   if (!response.ok) throw new Error("Place search failed.");
   const data = await response.json();
 

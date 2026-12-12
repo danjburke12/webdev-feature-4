@@ -118,7 +118,9 @@ export const getWeatherForLocations = async (savedLocations) => {
     forecast_days: "1",
   });
 
-  const response = await fetch(`${FORECAST_API}?${params}`);
+  const response = await fetch(`${FORECAST_API}?${params}`, {
+    signal: AbortSignal.timeout(8000),
+  });
   if (!response.ok) throw new Error("Weather is unavailable right now. Try again shortly.");
 
   // one location comes back as an object, several as an array

@@ -88,7 +88,9 @@ const LocationTile = ({ place, weather, isFeatured, index, refreshKey }) => {
             </dl>
           </>
         ) : (
-          <p className="text-sm font-bold">Weather is unavailable right now.</p>
+          <p className="text-sm font-bold">
+            {weather === undefined ? "Fetching weather..." : "Weather is unavailable right now."}
+          </p>
         )}
       </div>
 
